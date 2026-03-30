@@ -1,0 +1,16 @@
+# 절대 GitHub에 올리면 안 되는 파일들
+.env
+.env.local
+.env.production
+
+# Node
+node_modules/
+npm-debug.log*
+
+# 로그
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

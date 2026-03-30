@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>건강 도우미</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f7f4ef; --surface:#fff; --border:#ece6db;
+  --ink:#1e1a16; --ink2:#5c5047; --ink3:#a89880;
+  --accent:#e8724a; --blue:#4a7fd4; --green:#3aaa72;
+  --yellow:#f0b429; --red:#e04444; --child:#8b6cf0;
+  --nav-h:64px; --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+
+/* APP SHELL */
+#app{display:flex;flex-direction:column;height:100%;height:-webkit-fill-available;max-width:480px;margin:0 auto;background:var(--surface);position:relative;box-shadow:0 0 40px rgba(0,0,0,.08);}
+
+/* HEADER */
+.app-header{flex-shrink:0;height:56px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:50;}
+.header-logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;color:var(--ink);}
+.logo-dot{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),#f0944e);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 10px rgba(232,114,74,.35);}
+.header-mode{background:var(--bg);border:1px solid var(--border);border-radius:20px;display:flex;padding:3px;gap:2px;}
+.hmode-btn{padding:5px 13px;border-radius:16px;border:none;font-size:12px;font-family:inherit;font-weight:600;color:var(--ink3);background:none;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.hmode-btn.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.hmode-btn.child-on{background:var(--child);color:#fff;box-shadow:0 2px 8px rgba(139,108,240,.35);}
+
+/* STEP BAR */
+.step-bar{flex-shrink:0;background:var(--surface);padding:10px 20px;border-bottom:1px solid var(--border);}
+.step-dots{display:flex;align-items:center;}
+.step-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;transition:all .25s;}
+.step-dot.done{background:var(--green);color:#fff;}
+.step-dot.active{background:var(--accent);color:#fff;box-shadow:0 0 0 3px rgba(232,114,74,.2);}
+.step-dot.todo{background:var(--bg);border:1.5px solid var(--border);color:var(--ink3);}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 4px;transition:background .25s;}
+.step-line.done{background:var(--green);}
+.step-labels{display:flex;justify-content:space-between;margin-top:5px;padding:0 4px;}
+.step-label{font-size:10px;color:var(--ink3);text-align:center;flex:1;font-weight:500;}
+.step-label.active{color:var(--accent);font-weight:700;}
+.step-label.done{color:var(--green);}
+
+/* BODY */
+.app-body{flex:1;overflow:hidden;position:relative;}
+
+/* SCREENS — BUG FIX: 명확한 z-index 레이어링 */
+.screen{
+  position:absolute;inset:0;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:20px 20px calc(var(--nav-h) + var(--safe-bot) + 24px);
+  opacity:0;
+  transform:translateX(100%);   /* 오른쪽에서 대기 */
+  transition:opacity .28s ease,transform .28s ease;
+  pointer-events:none;
+  z-index:1;
+}
+.screen.active{
+  opacity:1;transform:translateX(0);
+  pointer-events:auto;z-index:2;
+}
+.screen.slide-out{
+  opacity:0;transform:translateX(-100%); /* 왼쪽으로 퇴장 */
+  pointer-events:none;z-index:1;
+}
+
+/* SCREEN TITLES */
+.section-title{font-size:22px;font-weight:900;color:var(--ink);margin-bottom:4px;line-height:1.3;}
+.section-sub{font-size:14px;color:var(--ink3);margin-bottom:20px;line-height:1.5;}
+
+/* WHO CARDS */
+.who-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.who-card{background:var(--bg);border:2px solid var(--border);border-radius:18px;padding:20px 14px;text-align:center;cursor:pointer;transition:all .2s;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;user-select:none;}
+.who-card:active{transform:scale(.97);}
+.who-card.sel{border-color:var(--accent);background:rgba(232,114,74,.07);}
+.who-card.child-sel{border-color:var(--child);background:rgba(139,108,240,.07);}
+.who-icon{font-size:32px;}
+.who-name{font-size:14px;font-weight:700;color:var(--ink);}
+.who-desc{font-size:11px;color:var(--ink3);line-height:1.4;}
+
+/* CHILD AGE */
+.child-age-section{display:none;margin-top:4px;background:rgba(139,108,240,.06);border:1.5px solid rgba(139,108,240,.2);border-radius:16px;padding:16px;}
+.child-age-section.show{display:block;}
+.age-section-title{font-size:13px;font-weight:700;color:var(--child);margin-bottom:12px;}
+.age-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.age-scroll::-webkit-scrollbar{display:none;}
+.age-chip{flex-shrink:0;padding:8px 16px;border-radius:20px;border:1.5px solid rgba(139,108,240,.25);background:#fff;color:var(--ink2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:inherit;}
+.age-chip.on{background:var(--child);border-color:var(--child);color:#fff;}
+
+/* SYMPTOM INPUT */
+.symptom-input-wrap{background:var(--bg);border:2px solid var(--border);border-radius:18px;padding:16px;margin-bottom:16px;transition:border-color .2s;}
+.symptom-input-wrap:focus-within{border-color:var(--blue);}
+.sym-input-label{font-size:12px;font-weight:700;color:var(--ink3);margin-bottom:8px;letter-spacing:.04em;}
+.sym-textarea{width:100%;background:none;border:none;outline:none;font-size:15px;font-family:inherit;color:var(--ink);resize:none;line-height:1.7;min-height:80px;}
+.sym-textarea::placeholder{color:var(--ink3);}
+
+/* TAGS */
+.quick-label{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:10px;}
+.tag-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:14px;}
+.tag-scroll::-webkit-scrollbar{display:none;}
+.qtag{flex-shrink:0;padding:9px 16px;border-radius:24px;border:1.5px solid var(--border);background:var(--surface);font-size:14px;font-family:inherit;color:var(--ink2);cursor:pointer;transition:all .15s;font-weight:500;white-space:nowrap;user-select:none;}
+.qtag.on{background:rgba(74,127,212,.1);border-color:var(--blue);color:var(--blue);font-weight:700;}
+.sel-tags-wrap{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;margin-bottom:16px;}
+.sel-chip{display:flex;align-items:center;gap:5px;background:rgba(232,114,74,.1);border:1px solid rgba(232,114,74,.3);color:var(--accent);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600;}
+.sel-chip-x{background:none;border:none;color:var(--accent);font-size:16px;cursor:pointer;padding:0;line-height:1;margin-left:2px;}
+
+/* DURATION */
+.dur-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.dur-btn{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:14px 10px;font-size:14px;font-family:inherit;color:var(--ink2);cursor:pointer;text-align:center;font-weight:600;transition:all .15s;min-height:60px;user-select:none;}
+.dur-btn:active{transform:scale(.97);}
+.dur-icon{font-size:18px;display:block;margin-bottom:4px;}
+.dur-btn.on{background:rgba(232,114,74,.08);border-color:var(--accent);color:var(--accent);}
+
+/* INFO FIELDS */
+.info-row{margin-bottom:14px;}
+.info-label{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.info-select,.info-input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 15px;font-size:15px;font-family:inherit;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+.info-select:focus,.info-input:focus{border-color:var(--blue);}
+
+/* RESULT — severity banner */
+.sev-banner{border-radius:18px;padding:18px 20px;margin-bottom:16px;display:flex;align-items:center;gap:14px;}
+.sev-banner.calm{background:linear-gradient(135deg,#edfbf4,#d4f5e5);border:1.5px solid rgba(58,170,114,.25);}
+.sev-banner.watch{background:linear-gradient(135deg,#fff9e8,#fef0c0);border:1.5px solid rgba(240,180,41,.3);}
+.sev-banner.urgent{background:linear-gradient(135deg,#fff0f0,#ffd6d6);border:1.5px solid rgba(224,68,68,.3);}
+.sev-emoji{font-size:36px;flex-shrink:0;}
+.sev-main{font-size:16px;font-weight:900;line-height:1.3;margin-bottom:4px;}
+.calm .sev-main{color:#1e6b3e;} .watch .sev-main{color:#7a5800;} .urgent .sev-main{color:#c0392b;}
+.sev-sub{font-size:13px;line-height:1.5;}
+.calm .sev-sub{color:#2d8a58;} .watch .sev-sub{color:#9a7000;} .urgent .sev-sub{color:var(--red);}
+
+/* GREETING */
+.greeting-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:16px;font-size:14px;color:var(--ink2);line-height:1.8;}
+.greeting-name{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+
+/* PARENT */
+.parent-card{background:linear-gradient(135deg,#f5f0ff,#ede5ff);border:1.5px solid rgba(139,108,240,.25);border-radius:16px;padding:16px 18px;margin-bottom:16px;}
+.parent-card-title{font-size:14px;font-weight:700;color:var(--child);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.parent-card-body{font-size:14px;color:#5a44a0;line-height:1.8;}
+
+/* CONDITIONS */
+.cond-label{font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;}
+.cond-card{background:var(--surface);border:1.5px solid var(--border);border-radius:18px;margin-bottom:12px;overflow:hidden;}
+.cond-top{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;user-select:none;}
+.cond-rank-badge{width:30px;height:30px;border-radius:10px;background:var(--bg);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:var(--ink3);flex-shrink:0;}
+.cond-text{flex:1;min-width:0;}
+.cond-name-main{font-size:15px;font-weight:700;color:var(--ink);line-height:1.2;}
+.cond-name-sub{font-size:12px;color:var(--ink3);margin-top:2px;}
+.cond-pct-badge{background:rgba(232,114,74,.1);color:var(--accent);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:900;flex-shrink:0;}
+.cond-arrow{color:var(--ink3);font-size:14px;transition:transform .2s;flex-shrink:0;}
+.cond-card.open .cond-arrow{transform:rotate(180deg);}
+.prob-bar{height:3px;background:var(--bg);}
+.prob-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--blue));transition:width .6s ease;}
+.cond-detail{display:none;padding:0 18px 16px;border-top:1px solid var(--border);}
+.cond-card.open .cond-detail{display:block;}
+
+/* EXPLAIN */
+.explain-box{background:var(--bg);border-radius:12px;padding:14px;margin-top:14px;margin-bottom:10px;}
+.explain-label{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.06em;margin-bottom:7px;}
+.explain-text{font-size:14px;color:var(--ink2);line-height:1.8;}
+.terms-wrap{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.term-row{display:flex;align-items:center;gap:8px;background:rgba(74,127,212,.06);border-radius:8px;padding:7px 10px;font-size:13px;}
+.term-hard{font-weight:700;color:var(--blue);flex-shrink:0;}
+.term-sep{color:var(--ink3);}
+.term-easy{color:var(--ink2);}
+.evidence-chip{background:rgba(58,170,114,.08);border:1px solid rgba(58,170,114,.2);border-radius:10px;padding:10px 13px;font-size:13px;color:#1e6b3e;line-height:1.6;display:flex;align-items:flex-start;gap:8px;}
+
+/* NEXT STEPS */
+.next-card{background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:18px;margin-bottom:16px;}
+.next-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.next-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--ink2);line-height:1.6;}
+.next-step:last-child{border-bottom:none;}
+.step-num{width:24px;height:24px;border-radius:8px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px;}
+
+/* WARNINGS */
+.warn-card{background:#fff5f5;border:1.5px solid rgba(224,68,68,.25);border-radius:16px;padding:16px 18px;margin-bottom:16px;}
+.warn-title{font-size:14px;font-weight:700;color:var(--red);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.warn-item{font-size:13px;color:#c0392b;padding:5px 0;border-bottom:1px solid rgba(224,68,68,.1);line-height:1.5;}
+.warn-item:last-child{border-bottom:none;}
+.warn-item::before{content:'• ';font-weight:700;}
+
+/* FOLLOWUP */
+.fq-section{margin-bottom:20px;}
+.fq-label{font-size:13px;color:var(--ink3);margin-bottom:10px;font-weight:600;}
+.fq-chips{display:flex;flex-direction:column;gap:8px;}
+.fq-chip{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:13px 16px;font-size:14px;font-family:inherit;color:var(--ink2);cursor:pointer;text-align:left;font-weight:500;transition:all .15s;display:flex;align-items:center;justify-content:space-between;width:100%;}
+.fq-chip:active{background:rgba(74,127,212,.05);border-color:var(--blue);}
+.fq-chip:disabled{opacity:.4;cursor:not-allowed;}
+.fq-arrow{color:var(--ink3);font-size:14px;flex-shrink:0;margin-left:8px;}
+
+/* CHAT */
+.chat-list{display:flex;flex-direction:column;gap:14px;}
+.chat-msg{display:flex;gap:10px;align-items:flex-start;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.user{flex-direction:row-reverse;}
+.chat-av{width:32px;height:32px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--border);background:var(--surface);}
+.chat-msg.ai .chat-av{background:rgba(232,114,74,.1);}
+.chat-msg.user .chat-av{background:var(--blue);color:#fff;border-color:var(--blue);}
+.chat-bub{max-width:80%;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;border-top-left-radius:4px;padding:12px 15px;font-size:14px;line-height:1.7;color:var(--ink);}
+.chat-msg.user .chat-bub{background:var(--blue);border-color:var(--blue);color:#fff;border-top-right-radius:4px;border-top-left-radius:16px;}
+.typing{display:flex;gap:4px;align-items:center;padding:4px 0;}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:td 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes td{0%,80%,100%{opacity:.35;transform:scale(1)}40%{opacity:1;transform:scale(1.2)}}
+
+/* BOTTOM BAR — BUG FIX: 버튼 상태를 CSS로만 제어, innerHTML 재생성 안함 */
+.bottom-bar{flex-shrink:0;background:var(--surface);border-top:1px solid var(--border);padding:10px 16px;padding-bottom:calc(10px + var(--safe-bot));display:flex;align-items:center;gap:10px;z-index:50;}
+.nav-back{width:46px;height:46px;border-radius:13px;background:var(--bg);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;transition:all .15s;user-select:none;}
+.nav-back:active{transform:scale(.95);}
+.nav-back.hidden{opacity:0;pointer-events:none;}
+.nav-main{flex:1;height:52px;border-radius:16px;border:none;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),#f0944e);color:#fff;box-shadow:0 4px 14px rgba(232,114,74,.35);}
+.nav-main:active:not(:disabled){transform:scale(.98);}
+.nav-main:disabled{background:var(--border);color:var(--ink3);box-shadow:none;cursor:not-allowed;}
+.nav-main.child-style{background:linear-gradient(135deg,var(--child),#a87ef0);box-shadow:0 4px 14px rgba(139,108,240,.35);}
+.nav-main.blue-style{background:linear-gradient(135deg,var(--blue),#6a9fe8);box-shadow:0 4px 14px rgba(74,127,212,.35);}
+
+/* CHAT INPUT BAR */
+.chat-input-bar{flex:1;display:flex;gap:8px;align-items:flex-end;background:var(--bg);border:1.5px solid var(--border);border-radius:16px;padding:8px 12px;transition:border-color .2s;}
+.chat-input-bar:focus-within{border-color:var(--blue);}
+.chat-ta{flex:1;background:none;border:none;outline:none;font-size:15px;font-family:inherit;color:var(--ink);resize:none;max-height:80px;line-height:1.5;}
+.chat-ta::placeholder{color:var(--ink3);}
+.chat-send{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;border:none;font-size:15px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.chat-send:active{transform:scale(.93);}
+
+/* NOTICE */
+.notice{background:#fffbf0;border:1px solid rgba(240,180,41,.3);border-radius:14px;padding:14px 16px;font-size:13px;color:#7a5800;line-height:1.6;}
+.notice strong{display:block;margin-bottom:4px;font-weight:700;}
+.divider{height:1px;background:var(--border);margin:18px 0;}
+.scroll-hint{text-align:center;font-size:11px;color:var(--ink3);padding:6px 0;}
+
+/* SOS FAB */
+.sos-fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bot) + 14px);right:16px;width:48px;height:48px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(224,68,68,.4);display:flex;align-items:center;justify-content:center;z-index:40;transition:transform .2s;}
+.sos-fab:active{transform:scale(.93);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="app-header">
+    <div class="header-logo">
+      <div class="logo-dot">🩺</div>
+      건강 도우미
+    </div>
+    <div class="header-mode">
+      <button class="hmode-btn on" id="adultBtn" onclick="setMode('adult')">일반</button>
+      <button class="hmode-btn" id="childBtn" onclick="setMode('child')">👶 육아</button>
+    </div>
+    <span id="usageBadge" style="background:rgba(58,170,114,0.12);color:#1e7a4a;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">오늘 3회 남음</span>
+  </div>
+
+  <!-- STEP BAR -->
+  <div class="step-bar">
+    <div class="step-dots">
+      <div class="step-dot active" id="dot0">1</div>
+      <div class="step-line" id="line0"></div>
+      <div class="step-dot todo" id="dot1">2</div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-dot todo" id="dot2">3</div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-dot todo" id="dot3">4</div>
+      <div class="step-line" id="line3"></div>
+      <div class="step-dot todo" id="dot4">5</div>
+    </div>
+    <div class="step-labels">
+      <div class="step-label active" id="lbl0">누구</div>
+      <div class="step-label" id="lbl1">증상</div>
+      <div class="step-label" id="lbl2">기간</div>
+      <div class="step-label" id="lbl3">결과</div>
+      <div class="step-label" id="lbl4">질문</div>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="app-body">
+
+    <!-- S0: WHO -->
+    <div class="screen active" id="screen0">
+      <div class="section-title">누구의 증상인가요?</div>
+      <div class="section-sub">먼저 알려주세요 😊</div>
+      <div class="who-grid">
+        <div class="who-card" onclick="pickWho('me',this)">
+          <div class="who-icon">🙋</div>
+          <div class="who-name">나 자신</div>
+          <div class="who-desc">내 증상이에요</div>
+        </div>
+        <div class="who-card" onclick="pickWho('child',this)">
+          <div class="who-icon">👶</div>
+          <div class="who-name">우리 아이</div>
+          <div class="who-desc">아이 증상이에요</div>
+        </div>
+        <div class="who-card" onclick="pickWho('family',this)">
+          <div class="who-icon">👨‍👩‍👧</div>
+          <div class="who-name">가족</div>
+          <div class="who-desc">배우자·부모님 등</div>
+        </div>
+        <div class="who-card" onclick="pickWho('elder',this)">
+          <div class="who-icon">👴</div>
+          <div class="who-name">어르신</div>
+          <div class="who-desc">65세 이상</div>
+        </div>
+      </div>
+      <div class="child-age-section" id="childAgeSection">
+        <div class="age-section-title">💜 아이가 몇 살인가요?</div>
+        <div class="age-scroll">
+          <button class="age-chip" onclick="pickAge(this,'신생아(0~1개월)')">🍼 신생아</button>
+          <button class="age-chip" onclick="pickAge(this,'영아(2~12개월)')">👶 ~12개월</button>
+          <button class="age-chip" onclick="pickAge(this,'1~3세')">🐥 1~3세</button>
+          <button class="age-chip" onclick="pickAge(this,'4~6세')">🐣 4~6세</button>
+          <button class="age-chip" onclick="pickAge(this,'7~12세')">🎒 7~12세</button>
+          <button class="age-chip" onclick="pickAge(this,'13~18세')">🧒 청소년</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="notice">
+        <strong>⚠️ 참고해주세요</strong>
+        이 서비스는 의학 정보를 쉽게 이해하도록 돕는 도구예요. 실제 의사 진단을 대체하지 않아요. 호흡이 힘들거나 의식이 흐려지면 즉시 119에 전화해주세요.
+      </div>
+    </div>
+
+    <!-- S1: SYMPTOMS -->
+    <div class="screen" id="screen1">
+      <div class="section-title" id="sym-title">어떤 증상이 있나요?</div>
+      <div class="section-sub" id="sym-sub">직접 써주셔도 되고, 아래 버튼을 눌러도 돼요</div>
+      <div class="symptom-input-wrap">
+        <div class="sym-input-label">✏️ 직접 설명하기</div>
+        <textarea class="sym-textarea" id="symText" rows="3"
+          placeholder="예: 어제부터 열이 나고 기침을 해요..."
+          oninput="refreshMainBtn()"></textarea>
+      </div>
+      <div class="quick-label">자주 있는 증상 (빠른 선택)</div>
+      <div class="tag-scroll" id="tagScroll"></div>
+      <div class="sel-tags-wrap" id="selTags">
+        <span style="font-size:13px;color:var(--ink3)">증상을 선택하면 여기에 모여요</span>
+      </div>
+    </div>
+
+    <!-- S2: DURATION -->
+    <div class="screen" id="screen2">
+      <div class="section-title">얼마나 됐나요?</div>
+      <div class="section-sub">증상이 시작된 시점을 골라주세요</div>
+      <div class="dur-grid">
+        <button class="dur-btn" onclick="pickDur(this,'오늘 시작됐어요')"><span class="dur-icon">🌅</span>오늘 시작</button>
+        <button class="dur-btn" onclick="pickDur(this,'2~3일 됐어요')"><span class="dur-icon">📅</span>2~3일</button>
+        <button class="dur-btn" onclick="pickDur(this,'일주일 정도 됐어요')"><span class="dur-icon">🗓</span>일주일</button>
+        <button class="dur-btn" onclick="pickDur(this,'한 달 이상 됐어요')"><span class="dur-icon">📆</span>한 달 이상</button>
+      </div>
+      <div class="info-row">
+        <div class="info-label">👤 성별 (선택)</div>
+        <select class="info-select" id="gender"><option value="">선택 안 함</option><option value="남성">남성</option><option value="여성">여성</option></select>
+      </div>
+      <div class="info-row">
+        <div class="info-label">🎂 나이 (선택)</div>
+        <input class="info-input" type="number" id="age" placeholder="예: 35" min="0" max="120">
+      </div>
+      <div class="info-row">
+        <div class="info-label">💊 기저질환·복용약 (선택)</div>
+        <input class="info-input" type="text" id="extra" placeholder="예: 당뇨, 고혈압약 복용 중">
+      </div>
+    </div>
+
+    <!-- S3: RESULT -->
+    <div class="screen" id="screen3">
+      <div id="resultContent">
+        <div style="text-align:center;padding:60px 0;color:var(--ink3)">
+          <div style="font-size:40px;margin-bottom:12px">🔍</div>
+          <div style="font-size:15px">분석 결과가 여기에 나와요</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- S4: CHAT -->
+    <div class="screen" id="screen4">
+      <div class="section-title">더 궁금한 게 있으신가요?</div>
+      <div class="section-sub">편하게 질문해주세요 💬</div>
+      <div class="chat-list" id="chatList"></div>
+    </div>
+
+  </div><!-- end app-body -->
+
+  <!-- BOTTOM BAR — 고정 구조, innerHTML 재생성 없음 (BUG FIX) -->
+  <div class="bottom-bar" id="bottomBar">
+    <!-- 일반 네비 (step 0~3) -->
+    <div id="normalNav" style="display:flex;align-items:center;gap:10px;width:100%;">
+      <div class="nav-back hidden" id="backBtn" onclick="goBack()">←</div>
+      <button class="nav-main" id="mainBtn" onclick="handleMain()" disabled>다음으로 →</button>
+    </div>
+    <!-- 채팅 인풋 (step 4) -->
+    <div id="chatNav" style="display:none;align-items:center;gap:10px;width:100%;">
+      <div class="nav-back" onclick="goStep(3)">←</div>
+      <div class="chat-input-bar">
+        <textarea class="chat-ta" id="chatTa" rows="1"
+          placeholder="궁금한 점을 물어보세요..."
+          onkeydown="handleChatKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <button class="chat-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<button class="sos-fab" onclick="alert('응급상황: 즉시 119에 전화하세요!')">🚨</button>
+
+<script>
+// ═══ STATE ═══
+let step = 0;
+let mode = 'adult';
+let who = '';
+let childAge = '';
+let selTags = new Set();
+let duration = '';
+let convHistory = [];
+let isLoading = false;
+
+// ── 플랜 & 사용 횟수 ──
+let userPlan = 'free'; // 'free' | 'paid'
+const TODAY = new Date().toDateString();
+let usageToday = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem('medai_usage') || '{}');
+    return s.date === TODAY ? (s.count || 0) : 0;
+  } catch { return 0; }
+})();
+const FREE_LIMIT = 3;
+
+function canDiagnose() {
+  return userPlan === 'paid' || usageToday < FREE_LIMIT;
+}
+function incrementUsage() {
+  usageToday++;
+  try { localStorage.setItem('medai_usage', JSON.stringify({ date: TODAY, count: usageToday })); } catch {}
+  updateUsageBadge();
+}
+function updateUsageBadge() {
+  const el = document.getElementById('usageBadge');
+  if (!el) return;
+  const rem = FREE_LIMIT - usageToday;
+  if (userPlan === 'paid') {
+    el.textContent = '✨ 프리미엄';
+    el.style.cssText = 'background:rgba(139,108,240,0.15);color:#8b6cf0;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;';
+  } else if (rem > 0) {
+    el.textContent = `오늘 ${rem}회 남음`;
+    el.style.cssText = 'background:rgba(58,170,114,0.12);color:#1e7a4a;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;';
+  } else {
+    el.textContent = '오늘 무료 횟수 소진';
+    el.style.cssText = 'background:rgba(224,68,68,0.12);color:#e04444;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;';
+  }
+}
+
+const TAGS_ADULT = ['두통','발열','기침','콧물','인후통','복통','구역질','어지러움','피로','설사','근육통','호흡곤란','발진','관절통','두근거림'];
+const TAGS_CHILD = ['열이 나요','기침해요','콧물 흘려요','밥 안 먹어요','많이 울어요','설사해요','구토했어요','발진이 생겼어요','졸려해요','배 아파해요','귀 아파해요','눈이 충혈됐어요'];
+
+// ═══ INIT ═══
+function init() {
+  buildTags();
+  syncUI();
+  updateUsageBadge();
+}
+
+function buildTags() {
+  const tags = mode === 'child' ? TAGS_CHILD : TAGS_ADULT;
+  const scroll = document.getElementById('tagScroll');
+  scroll.innerHTML = '';
+  selTags.clear();
+  renderSelTags();
+  tags.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'qtag';
+    btn.textContent = t;
+    btn.onclick = () => toggleTag(t, btn);
+    scroll.appendChild(btn);
+  });
+}
+
+// ═══ MODE ═══
+function setMode(m) {
+  mode = m;
+  document.getElementById('adultBtn').className = 'hmode-btn' + (m==='adult' ? ' on' : '');
+  document.getElementById('childBtn').className  = 'hmode-btn' + (m==='child' ? ' child-on' : '');
+
+  if (m === 'child') {
+    document.getElementById('sym-title').textContent = '아이의 증상을 알려주세요';
+    document.getElementById('sym-sub').textContent   = '아이가 어떤지 편하게 말씀해주세요 💜';
+    document.getElementById('symText').placeholder   = '예: 어젯밤부터 열이 38.5도 넘게 나고, 잠을 못 자고 많이 울어요...';
+    document.getElementById('childAgeSection').classList.add('show');
+    if (who !== 'child') who = 'child';
+  } else {
+    document.getElementById('sym-title').textContent = '어떤 증상이 있나요?';
+    document.getElementById('sym-sub').textContent   = '직접 써주셔도 되고, 아래 버튼을 눌러도 돼요';
+    document.getElementById('symText').placeholder   = '예: 어제부터 열이 나고 기침을 해요...';
+    document.getElementById('childAgeSection').classList.remove('show');
+  }
+  buildTags();
+  syncUI();
+}
+
+// ═══ STEP NAVIGATION — BUG FIX: 화면 전환 타이밍 안전하게 처리 ═══
+function goStep(n) {
+  // 앞으로 이동할 때 조건 체크
+  if (n > step && !canProceed(step)) return;
+
+  const prev = step;
+  step = n;
+
+  const prevScreen = document.getElementById('screen' + prev);
+  const nextScreen = document.getElementById('screen' + n);
+
+  // 현재 화면을 왼쪽으로 밀어냄
+  prevScreen.classList.remove('active');
+  prevScreen.classList.add('slide-out');
+
+  // 다음 화면을 활성화
+  nextScreen.classList.remove('slide-out');
+  nextScreen.classList.add('active');
+
+  // slide-out 클래스 정리 (애니메이션 후)
+  setTimeout(() => {
+    prevScreen.classList.remove('slide-out');
+  }, 300);
+
+  updateStepBar();
+  syncUI();
+
+  // 화면 최상단으로 스크롤
+  nextScreen.scrollTop = 0;
+}
+
+function goBack() {
+  if (step > 0) goStep(step - 1);
+}
+
+function handleMain() {
+  if (step === 0) goStep(1);
+  else if (step === 1) goStep(2);
+  else if (step === 2) startAnalysis();
+  else if (step === 3) goStep(4);
+}
+
+function canProceed(s) {
+  if (s === 0) return !!who;
+  if (s === 1) return !!(document.getElementById('symText').value.trim() || selTags.size > 0);
+  return true;
+}
+
+function updateStepBar() {
+  for (let i = 0; i < 5; i++) {
+    const dot = document.getElementById('dot' + i);
+    const lbl = document.getElementById('lbl' + i);
+    dot.className = 'step-dot ' + (i < step ? 'done' : i === step ? 'active' : 'todo');
+    lbl.className = 'step-label'  + (i < step ? ' done' : i === step ? ' active' : '');
+    if (i < 4) document.getElementById('line' + i).className = 'step-line' + (i < step ? ' done' : '');
+  }
+}
+
+// ═══ UI SYNC — BUG FIX: innerHTML 재생성 없이 기존 엘리먼트 상태만 변경 ═══
+function syncUI() {
+  const isChild = mode === 'child';
+  const backBtn = document.getElementById('backBtn');
+  const mainBtn = document.getElementById('mainBtn');
+  const normalNav = document.getElementById('normalNav');
+  const chatNav   = document.getElementById('chatNav');
+
+  // step 4 = 채팅 인풋, 나머지 = 일반 네비
+  if (step === 4) {
+    normalNav.style.display = 'none';
+    chatNav.style.display   = 'flex';
+    return;
+  }
+  normalNav.style.display = 'flex';
+  chatNav.style.display   = 'none';
+
+  // 뒤로 버튼
+  backBtn.className = 'nav-back' + (step === 0 ? ' hidden' : '');
+
+  // 메인 버튼 스타일
+  if (step === 3) {
+    mainBtn.className = 'nav-main blue-style';
+  } else if (isChild && step === 2) {
+    mainBtn.className = 'nav-main child-style';
+  } else {
+    mainBtn.className = 'nav-main';
+  }
+
+  // 메인 버튼 텍스트
+  const labels = {
+    0: '다음 — 증상 입력 →',
+    1: '다음 — 기간 선택 →',
+    2: isChild ? '💜 아이 증상 분석하기' : '🔍 분석 시작하기',
+    3: '💬 추가 질문하기',
+  };
+  mainBtn.textContent = labels[step] || '다음';
+
+  // 메인 버튼 활성화
+  mainBtn.disabled = (step <= 1) ? !canProceed(step) : false;
+}
+
+function refreshMainBtn() {
+  // 증상 입력 변경 시 버튼만 갱신
+  const mainBtn = document.getElementById('mainBtn');
+  if (step === 1) mainBtn.disabled = !canProceed(1);
+}
+
+// ═══ WHO & AGE ═══
+function pickWho(w, el) {
+  who = w;
+  document.querySelectorAll('.who-card').forEach(c => c.classList.remove('sel','child-sel'));
+
+  if (w === 'child') {
+    el.classList.add('child-sel');
+    setMode('child');
+  } else {
+    el.classList.add('sel');
+    if (mode === 'child') setMode('adult');
+    document.getElementById('childAgeSection').classList.remove('show');
+  }
+  syncUI();
+}
+
+function pickAge(el, age) {
+  childAge = age;
+  document.querySelectorAll('.age-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// ═══ TAGS ═══
+function toggleTag(t, btn) {
+  selTags.has(t) ? (selTags.delete(t), btn.classList.remove('on'))
+                 : (selTags.add(t),    btn.classList.add('on'));
+  renderSelTags();
+  refreshMainBtn();
+}
+
+function renderSelTags() {
+  const wrap = document.getElementById('selTags');
+  if (selTags.size === 0) {
+    wrap.innerHTML = '<span style="font-size:13px;color:var(--ink3)">증상을 선택하면 여기에 모여요</span>';
+    return;
+  }
+  // BUG FIX: 태그 텍스트에 특수문자 있어도 안전하게 처리
+  wrap.innerHTML = '';
+  selTags.forEach(t => {
+    const chip = document.createElement('div');
+    chip.className = 'sel-chip';
+    const label = document.createTextNode(t);
+    const xBtn = document.createElement('button');
+    xBtn.className = 'sel-chip-x';
+    xBtn.textContent = '×';
+    xBtn.onclick = () => removeSelTag(t, xBtn);
+    chip.appendChild(label);
+    chip.appendChild(xBtn);
+    wrap.appendChild(chip);
+  });
+}
+
+function removeSelTag(t) {
+  selTags.delete(t);
+  document.querySelectorAll('.qtag').forEach(b => { if (b.textContent === t) b.classList.remove('on'); });
+  renderSelTags();
+  refreshMainBtn();
+}
+
+function pickDur(el, d) {
+  duration = d;
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// ═══ ANALYSIS ═══
+async function startAnalysis() {
+  if (isLoading) return;
+
+  // 무료 사용 횟수 체크
+  if (!canDiagnose()) {
+    document.getElementById('resultContent').innerHTML = `
+      <div style="text-align:center;padding:40px 20px">
+        <div style="font-size:44px;margin-bottom:16px">😢</div>
+        <div style="font-size:18px;font-weight:700;color:var(--ink);margin-bottom:8px">오늘 무료 분석 횟수를 모두 사용했어요</div>
+        <div style="font-size:14px;color:var(--ink3);margin-bottom:24px;line-height:1.7">무료 플랜은 하루 3회까지 이용 가능해요.<br>내일 다시 이용하시거나, 유료 플랜으로 업그레이드하세요.</div>
+        <button onclick="goStep(2)" style="padding:12px 24px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--ink2);font-size:14px;font-family:inherit;cursor:pointer;margin-right:10px">← 돌아가기</button>
+        <button onclick="alert('결제 기능은 준비 중입니다!')" style="padding:12px 24px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">유료 플랜 보기</button>
+      </div>`;
+    goStep(3);
+    return;
+  }
+
+  isLoading = true;
+  incrementUsage();
+
+  const symText = document.getElementById('symText').value.trim();
+  const allSym  = [symText, ...selTags].filter(Boolean);
+  const isChild = mode === 'child';
+  const gender  = document.getElementById('gender').value;
+  const age     = document.getElementById('age').value;
+  const extra   = document.getElementById('extra').value;
+
+  goStep(3);
+
+  // 로딩 UI
+  document.getElementById('resultContent').innerHTML = `
+    <div style="padding:30px 0;text-align:center">
+      <div style="font-size:44px;margin-bottom:12px">${isChild ? '💜' : '🔍'}</div>
+      <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px">분석하고 있어요...</div>
+      <div style="font-size:13px;color:var(--ink3);margin-bottom:24px">의학 자료를 살펴보는 중이에요</div>
+    </div>
+    ${['📋 증상 패턴 파악 중...','📚 관련 자료 찾는 중...','✨ 결과 정리 중...'].map((t,i)=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
+        <div style="width:34px;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px">${t.split(' ')[0]}</div>
+        <div style="font-size:14px;color:var(--ink2)">${t.slice(3)}</div>
+      </div>`).join('')}`;
+
+  const prompt = buildPrompt(allSym, isChild, childAge, duration, who, gender, age, extra);
+  convHistory.push({ role: 'user', content: prompt });
+
+  try {
+    const res = await fetch('/api/diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system: isChild
+          ? '소아과 전문 건강 도우미입니다. 아이를 걱정하는 부모님께 따뜻하고 쉬운 말로 설명하세요. 어려운 의학 용어는 항상 괄호 안에 쉬운 말로 풀어주세요. 부모 마음을 먼저 공감하고, 불필요한 공포감을 주지 마세요. JSON만 응답하세요.'
+          : '따뜻하고 친절한 건강 도우미입니다. 어려운 의학 용어는 항상 괄호 안에 쉬운 말로 풀어주세요. 걱정하는 분에게 말하듯 공감하며 명확하게 안내하세요. JSON만 응답하세요.',
+        messages: convHistory,
+        maxTokens: 2500,
+        plan: userPlan,   // 'free' | 'paid'
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c => c.text || '').join('');
+    convHistory.push({ role: 'assistant', content: text });
+
+    try {
+      const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+      renderResult(parsed, isChild);
+    } catch {
+      document.getElementById('resultContent').innerHTML =
+        `<div style="font-size:14px;color:var(--ink2);line-height:1.8;padding:10px 0">${text.replace(/\n/g,'<br>')}</div>`;
+    }
+  } catch (err) {
+    document.getElementById('resultContent').innerHTML =
+      `<div style="color:var(--red);font-size:14px;padding:20px 0">오류: ${err.message}<br><br><button onclick="goStep(2)" style="padding:10px 20px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:14px;font-family:inherit;cursor:pointer">다시 시도하기</button></div>`;
+  }
+
+  isLoading = false;
+  syncUI();
+}
+
+function buildPrompt(syms, isChild, childAge, dur, who, gender, age, extra) {
+  return `당신은 따뜻한 건강 도우미입니다.
+
+환자 정보:
+- 증상: ${syms.join(', ')}
+- 대상: ${who==='child' ? `아이 (${childAge||'나이 미입력'})` : who==='elder' ? '어르신' : '성인'}
+${gender ? `- 성별: ${gender}` : ''}
+${age    ? `- 나이: ${age}세`  : ''}
+${dur    ? `- 기간: ${dur}`    : ''}
+${extra  ? `- 추가: ${extra}`  : ''}
+${isChild ? `\n소아 분석 지침: 아이 나이에 맞는 소아과 기준으로 판단, 부모 걱정 먼저 공감, 위험 신호는 차분하게 전달, 불안 조장 표현 절대 금지.` : ''}
+
+JSON 형식으로만 응답 (마크다운 없이):
+{
+  "greeting": "따뜻한 공감 인사 (아이면 부모 걱정 먼저 공감, 1~2문장)",
+  "overall_note": "전체 증상 패턴 (쉬운 말, 2문장)",
+  "severity": "calm|watch|urgent",
+  "severity_title": "심각도 한 줄 (예: 지금 당장 응급은 아니에요)",
+  "severity_desc": "심각도 설명 (1~2문장)",
+  "parent_reassure": ${isChild ? '"부모님 안심 메시지"' : 'null'},
+  "child_note": ${isChild ? '"아이라면 특히 봐야 할 것"' : 'null'},
+  "conditions": [
+    {
+      "name": "질환명",
+      "name_easy": "쉬운 한 줄 설명",
+      "probability": 72,
+      "plain_explanation": "왜 이 병인지 쉬운 말로 (3문장, 어려운 용어 있으면 괄호로 풀어서)",
+      "medical_terms": [{"medical": "용어", "plain": "뜻"}],
+      "evidence_simple": "연구 근거 쉬운 말로 (1문장)",
+      "child_specific": ${isChild ? '"아이에게 특별히 주의할 것"' : 'null'}
+    }
+  ],
+  "next_steps": [{"step": "지금 해야 할 것"}, {"step": "어느 과로 갈지"}, {"step": "집에서 할 수 있는 것"}],
+  "warning_signs": ["즉시 응급실 가야 할 신호 1", "신호 2"],
+  "followup_questions": ["더 궁금할 질문 1", "질문 2", "질문 3"]
+}
+3~4개 질환, probability 높은 순.`;
+}
+
+// ═══ RENDER RESULT ═══
+function renderResult(d, isChild) {
+  const sevMap = {
+    calm:   { cls:'calm',   icon:'😌', def:'지금 당장 응급은 아니에요' },
+    watch:  { cls:'watch',  icon:'👀', def:'오늘 병원에 가보는 게 좋겠어요' },
+    urgent: { cls:'urgent', icon:'🚨', def:'빨리 응급실로 가세요' },
+  };
+  const sev = sevMap[d.severity] || sevMap.watch;
+
+  // BUG FIX: followup 텍스트를 data 속성으로 저장해서 onclick 문자열 인코딩 문제 방지
+  const condsHTML = (d.conditions || []).map((c, i) => {
+    const termsHTML = (c.medical_terms || []).map(t =>
+      `<div class="term-row"><span class="term-hard">${t.medical}</span><span class="term-sep">→</span><span class="term-easy">${t.plain}</span></div>`
+    ).join('');
+
+    return `
+      <div class="cond-card" id="cc${i}">
+        <div class="cond-top" onclick="toggleCond(${i})">
+          <div class="cond-rank-badge">${i+1}</div>
+          <div class="cond-text">
+            <div class="cond-name-main">${c.name}</div>
+            <div class="cond-name-sub">${c.name_easy||''}</div>
+          </div>
+          <div class="cond-pct-badge">${c.probability}%</div>
+          <div class="cond-arrow">▼</div>
+        </div>
+        <div class="prob-bar"><div class="prob-fill" style="width:${c.probability}%"></div></div>
+        <div class="cond-detail">
+          <div class="explain-box">
+            <div class="explain-label">💬 쉬운 설명</div>
+            <div class="explain-text">${c.plain_explanation||''}</div>
+          </div>
+          ${termsHTML ? `<div class="terms-wrap">${termsHTML}</div>` : ''}
+          ${c.evidence_simple ? `<div class="evidence-chip">📚 ${c.evidence_simple}</div>` : ''}
+          ${c.child_specific && isChild ? `<div style="background:rgba(139,108,240,.08);border:1px solid rgba(139,108,240,.2);border-radius:10px;padding:11px 13px;margin-top:10px;font-size:13px;color:#5a44a0;line-height:1.6">👶 <strong>아이라면:</strong> ${c.child_specific}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  const stepsHTML = (d.next_steps||[]).map((s,i) =>
+    `<div class="next-step"><div class="step-num">${i+1}</div><div>${s.step}</div></div>`
+  ).join('');
+
+  const warnHTML = (d.warning_signs||[]).length > 0 ? `
+    <div class="warn-card">
+      <div class="warn-title">🚨 이럴 때는 즉시 응급실로</div>
+      ${(d.warning_signs||[]).map(w=>`<div class="warn-item">${w}</div>`).join('')}
+    </div>` : '';
+
+  document.getElementById('resultContent').innerHTML = `
+    <div class="sev-banner ${sev.cls}">
+      <div class="sev-emoji">${sev.icon}</div>
+      <div>
+        <div class="sev-main">${d.severity_title||sev.def}</div>
+        <div class="sev-sub">${d.severity_desc||''}</div>
+      </div>
+    </div>
+
+    <div class="greeting-card">
+      <div class="greeting-name">💬 AI 도우미의 말</div>
+      ${d.greeting||''} ${d.overall_note||''}
+    </div>
+
+    ${isChild && d.parent_reassure ? `
+    <div class="parent-card">
+      <div class="parent-card-title">🤗 부모님께</div>
+      <div class="parent-card-body">${d.parent_reassure}</div>
+    </div>` : ''}
+
+    ${isChild && d.child_note ? `
+    <div style="background:rgba(139,108,240,.07);border:1.5px solid rgba(139,108,240,.2);border-radius:16px;padding:16px 18px;margin-bottom:16px;font-size:14px;color:#5a44a0;line-height:1.7">
+      <div style="font-weight:700;color:var(--child);margin-bottom:6px">💜 지금 아이를 이렇게 살펴보세요</div>
+      ${d.child_note}
+    </div>` : ''}
+
+    <div class="cond-label">가능한 원인들</div>
+    ${condsHTML}
+
+    <div class="next-card">
+      <div class="next-title">📋 지금 이렇게 해보세요</div>
+      ${stepsHTML}
+    </div>
+
+    ${warnHTML}
+
+    ${(d.followup_questions||[]).length ? `
+    <div class="fq-section">
+      <div class="fq-label">더 궁금한 게 있으신가요?</div>
+      <div class="fq-chips" id="fqChips"></div>
+    </div>` : ''}
+
+    <div class="scroll-hint">위로 스크롤해서 전체 결과를 확인하세요 ↑</div>`;
+
+  // BUG FIX: followup 버튼은 DOM으로 생성 (onclick 문자열 인코딩 오류 방지)
+  const fqChips = document.getElementById('fqChips');
+  if (fqChips) {
+    (d.followup_questions||[]).forEach(q => {
+      const btn = document.createElement('button');
+      btn.className = 'fq-chip';
+      btn.innerHTML = `<span>${q}</span><span class="fq-arrow">→</span>`;
+      btn.onclick = () => { btn.disabled = true; goFq(q); };
+      fqChips.appendChild(btn);
+    });
+  }
+
+  setTimeout(() => toggleCond(0), 350);
+  syncUI();
+}
+
+function toggleCond(i) { document.getElementById('cc'+i)?.classList.toggle('open'); }
+
+function goFq(q) {
+  goStep(4);
+  setTimeout(() => sendMessage(q), 150);
+}
+
+// ═══ CHAT ═══
+function addChatMsg(role, html) {
+  const list = document.getElementById('chatList');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.innerHTML = `<div class="chat-av">${role==='ai'?'🩺':'👤'}</div><div class="chat-bub">${html}</div>`;
+  list.appendChild(div);
+  document.getElementById('screen4').scrollTop = 99999;
+}
+
+function addTyping() {
+  const list = document.getElementById('chatList');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ai'; div.id = 'typing';
+  div.innerHTML = `<div class="chat-av">🩺</div><div class="chat-bub"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  list.appendChild(div);
+  document.getElementById('screen4').scrollTop = 99999;
+}
+function removeTyping() { document.getElementById('typing')?.remove(); }
+
+function handleChatKey(e) {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+function sendChat() {
+  const ta = document.getElementById('chatTa');
+  if (!ta || isLoading) return;
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = ''; ta.style.height = 'auto';
+  sendMessage(text);
+}
+
+async function sendMessage(text) {
+  addChatMsg('user', `<p>${text}</p>`);
+  convHistory.push({ role:'user', content: text });
+  isLoading = true;
+  addTyping();
+
+  try {
+    const isChild = mode === 'child';
+    const res = await fetch('/api/diagnose', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        system: isChild
+          ? '소아과 전문 건강 도우미입니다. 부모 걱정에 공감하며, 어려운 용어는 괄호로 쉽게 풀어서, 따뜻하고 명확하게 답변하세요.'
+          : '따뜻한 건강 도우미입니다. 어려운 용어는 괄호로 쉽게 풀어서, 공감하며 명확하게 안내하세요.',
+        messages: convHistory,
+        maxTokens: 1000,
+        plan: userPlan,
+      })
+    });
+    const data = await res.json();
+    const reply = data.content.map(c=>c.text||'').join('');
+    convHistory.push({role:'assistant', content:reply});
+    removeTyping();
+    addChatMsg('ai', `<p>${reply.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')}</p>`);
+  } catch(err) {
+    removeTyping();
+    addChatMsg('ai', `<p style="color:var(--red)">오류: ${err.message}</p>`);
+  }
+  isLoading = false;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+init();
+</script>
+</body>
+</html>
